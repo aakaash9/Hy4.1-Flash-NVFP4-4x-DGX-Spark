@@ -37,6 +37,7 @@ if [[ $(zig version 2>/dev/null || true) != 0.17.0 ]]; then
   hash -r
 fi
 [[ $(zig version) == 0.17.0 ]]
-(cd "$src" && zig build native -Dgpu=spark -Dnvcc="$nvcc" -j"${JOBS:-10}")
+# -Dgpu selects the single-GPU product build. Its default install step builds the server.
+(cd "$src" && zig build -Dgpu=spark -Dnvcc="$nvcc" -j"${JOBS:-10}")
 install -m 755 "$src/zig-out/native/bin/tensorfold-native" .build/new-engine
 mv .build/new-engine tensorfold-native
