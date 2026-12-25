@@ -1,0 +1,13 @@
+/cluster.env
+/.build/
+/sharing/
+/tensorfold-native
+/*.key
+/*.keys
+/*.lock
+/*.pid
+/*.log
+/*.sha256
+__pycache__/
+.DS_Store
+/libnccl.so.2
