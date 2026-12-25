@@ -90,12 +90,22 @@ Run `./stop.sh` before restarting or after a failed load. It stops these four us
 
 The table gives calculated limits. You can set lower ceilings at launch, for example `CONTEXT=262144 PARALLEL=8 ./start.sh`.
 
-These measurements come from the original four-Spark installation. The portable installer and local NCCL rebuild have yet to receive a fresh end-to-end hardware run.
+### End-to-end results
 
-- **NFS startup** reached the API in 7 minutes 58 seconds, excluding the first-time build and full checksum pass.
-- **Concurrency** reached 32 active short requests. With three full-window reservations, two ran together and the third queued. All finished. The four rank services recorded zero peak swap.
-- **Long context** passed an 8,064-token retrieval check over NFS. Two simultaneous 1,048,448-token prompts with 128 output tokens each passed on the earlier storage setup. The NFS run confirmed the same page count.
-- **Single-stream decode** measured 33.5 tokens/s over a fixed 256-token thinking-enabled window in a separate 4,096-context, one-slot test. This is a decode measurement and excludes prompt processing.
+The [tested recipe commit](https://github.com/aakaash9/Hy4.1-Flash-NVFP4-4x-DGX-Spark/commit/abc911df44851c2724ec9a4a1d7004b881ecc662) was built from source on a four-Spark ring with the default settings above. All four ranks used the same newly built engine and local NCCL library. One existing checkpoint on Spark 4 passed the full SHA-256 check. The client ran on a separate Mac over the LAN.
+
+| Test | Observed result |
+|---|---|
+| Startup | 499.6 s from launch to API discovery, including 494.1 s of engine loading. Initial setup and checkpoint hashing excluded. |
+| Single stream | 32.1 output tokens/s during decode in one 256-token streaming response with thinking off. First content reached the client in 98 ms. |
+| 32 short requests | All 32 decoded concurrently. Each returned 128 tokens, totaling 4,096 in 12.509 s, about 327 output tokens/s aggregate including prefill. |
+| Long-context retrieval | Correctly returned a word embedded near the middle of 1,048,448 uncached input tokens. The request allowed 128 output tokens and finished in 805.4 s. |
+| Three full-window reservations | Short prompts with large output limits. Two decoded together, one waited and all finished. |
+| Memory and shutdown | All four rank services recorded zero peak swap and zero OOM events. Shutdown released the ranks, relay, NFS containers and volumes. |
+
+These are individual runs. The million-token retrieval and 32-stream batch were separate tests. The swap limits apply to the rank services only.
+
+**API coverage.** Plain chat, reasoning, streaming and a two-turn automatic tool call passed. The default build omits `libtfgrammar.so`. Forced tool calls (`tool_choice: "required"`) and strict JSON schema output returned HTTP 400.
 
 ## Reproducibility and checks
 
